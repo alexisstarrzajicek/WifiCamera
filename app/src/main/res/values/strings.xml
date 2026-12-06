@@ -4,4 +4,18 @@
     <string name="exposure_label">Exposure</string>
     <string name="exposure_neutral">0 EV</string>
     <string name="exposure_value">%1$+d EV</string>
+    <string name="take_photo">Take Photo</string>
+    <string name="photo_request_sent">Taking photo...</string>
+    <string name="photo_saved">Photo saved</string>
+    <string name="accumulation_label">Preview max</string>
+    <string name="average_label">Photo average</string>
+    <string name="decrease_accumulation">Decrease preview accumulation</string>
+    <string name="increase_accumulation">Increase preview accumulation</string>
+    <string name="decrease_average">Decrease photo average count</string>
+    <string name="increase_average">Increase photo average count</string>
+    <string name="average_photo_button">Average %1$d</string>
+    <string name="average_capture_started">Averaging %1$d preview frames...</string>
+    <string name="average_photo_saved">Averaged photo saved</string>
+    <string name="average_photo_save_failed">Could not save averaged photo</string>
+    <string name="storage_permission_required">Storage permission is required to save this photo</string>
 </resources>

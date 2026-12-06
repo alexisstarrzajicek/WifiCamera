@@ -88,7 +88,7 @@ ADDED from E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:11:9-12:52
 activity#com.joyhonest.jh_camera.StartActivity
 ADDED from E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:13:9-21:20
 	android:screenOrientation
-		ADDED from E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:16:13-50
+		ADDED from E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:16:13-49
 	android:exported
 		ADDED from E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:15:13-36
 	android:name
