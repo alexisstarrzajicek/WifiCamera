@@ -1,8 +1,7 @@
 apply plugin: 'com.android.library'
-apply plugin: 'com.github.dcendents.android-maven'
-group='com.github.joyhonest'
 
 android {
+    namespace 'com.joyhonest.wifination'
     //compileSdkVersion 32
     compileSdkVersion 32
     //buildToolsVersion '28.0.3'
@@ -23,12 +22,12 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
             minifyEnabled false
             shrinkResources false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
 
     }
@@ -38,10 +37,8 @@ android {
             jniLibs.srcDirs = ['libs']
         }
     }
-    android {
-        lintOptions {
-            abortOnError false
-        }
+    lint {
+        abortOnError false
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8

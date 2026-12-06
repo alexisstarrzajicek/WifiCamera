@@ -1,4 +1,7 @@
 <resources>
     <string name="app_name">JH_Camera</string>
     <string name="app_namenoADJ">JH_Camera_noADJ</string>
+    <string name="exposure_label">Exposure</string>
+    <string name="exposure_neutral">0 EV</string>
+    <string name="exposure_value">%1$+d EV</string>
 </resources>

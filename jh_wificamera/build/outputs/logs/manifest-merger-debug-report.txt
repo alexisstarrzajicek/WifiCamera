@@ -1,0 +1,54 @@
+-- Merging decision tree log ---
+manifest
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:1:1-19:12
+INJECTED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:1:1-19:12
+	package
+		INJECTED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml
+	xmlns:android
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:1:11-69
+uses-permission#android.permission.ACCESS_WIFI_STATE
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:3:9-79
+	android:name
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:3:26-77
+uses-permission#android.permission.CHANGE_NETWORK_STATE
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:4:9-83
+	android:name
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:4:26-80
+uses-permission#android.permission.CHANGE_WIFI_STATE
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:5:9-80
+	android:name
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:5:26-77
+uses-permission#android.permission.INTERNET
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:6:9-70
+	android:name
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:6:26-68
+uses-permission#android.permission.RECORD_AUDIO
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:7:9-75
+	android:name
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:7:26-72
+uses-permission#android.permission.WAKE_LOCK
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:8:9-72
+	android:name
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:8:26-69
+uses-permission#android.permission.READ_EXTERNAL_STORAGE
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:9:9-83
+	android:name
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:9:26-81
+uses-permission#android.permission.WRITE_EXTERNAL_STORAGE
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:10:9-84
+	android:name
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:10:26-82
+application
+ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:13:9-17:23
+	android:requestLegacyExternalStorage
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:15:13-56
+	android:largeHeap
+		ADDED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:14:13-37
+uses-sdk
+INJECTED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml
+INJECTED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml

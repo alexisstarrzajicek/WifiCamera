@@ -1,0 +1,20 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.joyhonest.jh_camera.app-mergeDebugResources-18:/values-hdpi-v4/values-hdpi-v4.xml",
+            "map": [
+                {
+                    "source": "C:\\Users\\Entez\\.gradle\\caches\\9.7.1\\transforms\\f9c9598089138459553a1ac434115a90\\transformed\\appcompat-1.5.1\\res\\values-hdpi-v4\\values-hdpi-v4.xml",
+                    "from": {
+                        "startLines": "2",
+                        "startColumns": "4",
+                        "startOffsets": "55",
+                        "endLines": "6",
+                        "endColumns": "13",
+                        "endOffsets": "327"
+                    }
+                }
+            ]
+        }
+    ]
+}

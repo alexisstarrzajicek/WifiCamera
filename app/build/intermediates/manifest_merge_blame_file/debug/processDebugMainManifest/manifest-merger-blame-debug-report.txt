@@ -1,0 +1,107 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.joyhonest.jh_camera_b"
+4    android:versionCode="2"
+5    android:versionName="1.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="21"
+9        android:targetSdkVersion="32" />
+10
+11    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+11-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:7:5-76
+11-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:7:22-73
+12    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+12-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:8:5-79
+12-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:8:22-76
+13    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+13-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:9:5-76
+13-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:9:22-73
+14    <uses-permission android:name="android.permission.INTERNET" />
+14-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:10:5-67
+14-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:10:22-64
+15    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+15-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:11:5-71
+15-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:11:22-68
+16    <uses-permission android:name="android.permission.WAKE_LOCK" />
+16-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:12:5-68
+16-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:12:22-65
+17    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+17-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:13:5-80
+17-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:13:22-77
+18    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+18-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:14:5-81
+18-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:14:22-78
+19
+20    <application
+20-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:4:5-22:19
+21        android:allowBackup="true"
+21-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:5:9-35
+22        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+22-->[androidx.core:core:1.8.0] C:\Users\Entez\.gradle\caches\9.7.1\transforms\545e7075fa27a04a0e750e6ff3fb21cc\transformed\core-1.8.0\AndroidManifest.xml:24:18-86
+23        android:debuggable="true"
+24        android:extractNativeLibs="true"
+25        android:icon="@mipmap/ic_launcher"
+25-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:6:9-43
+26        android:label="@string/app_name"
+26-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:7:9-41
+27        android:largeHeap="true"
+27-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:19:9-33
+28        android:requestLegacyExternalStorage="true"
+28-->[:jh_wificamera] E:\SkyScanner\WifiCamera\jh_wificamera\build\intermediates\merged_manifest\debug\processDebugManifest\AndroidManifest.xml:20:9-52
+29        android:roundIcon="@mipmap/ic_launcher_round"
+29-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:8:9-54
+30        android:supportsRtl="true"
+30-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:9:9-35
+31        android:theme="@style/AppTheme" >
+31-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:10:9-40
+32        <activity
+32-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:11:9-12:52
+33            android:name="com.joyhonest.jh_camera.PlayActivity"
+33-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:11:19-47
+34            android:screenOrientation="landscape" />
+34-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:12:13-50
+35        <activity
+35-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:13:9-21:20
+36            android:name="com.joyhonest.jh_camera.StartActivity"
+36-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:14:13-42
+37            android:exported="true"
+37-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:15:13-36
+38            android:screenOrientation="landscape" >
+38-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:16:13-50
+39            <intent-filter>
+39-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:17:13-20:29
+40                <action android:name="android.intent.action.MAIN" />
+40-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:18:17-69
+40-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:18:25-66
+41
+42                <category android:name="android.intent.category.LAUNCHER" />
+42-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:19:17-77
+42-->E:\SkyScanner\WifiCamera\app\src\main\AndroidManifest.xml:19:27-74
+43            </intent-filter>
+44        </activity>
+45
+46        <provider
+46-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Entez\.gradle\caches\9.7.1\transforms\c8c8c84da2902dd0004de3b8ab562db8\transformed\emoji2-1.2.0\AndroidManifest.xml:24:9-32:20
+47            android:name="androidx.startup.InitializationProvider"
+47-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Entez\.gradle\caches\9.7.1\transforms\c8c8c84da2902dd0004de3b8ab562db8\transformed\emoji2-1.2.0\AndroidManifest.xml:25:13-67
+48            android:authorities="com.joyhonest.jh_camera_b.androidx-startup"
+48-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Entez\.gradle\caches\9.7.1\transforms\c8c8c84da2902dd0004de3b8ab562db8\transformed\emoji2-1.2.0\AndroidManifest.xml:26:13-68
+49            android:exported="false" >
+49-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Entez\.gradle\caches\9.7.1\transforms\c8c8c84da2902dd0004de3b8ab562db8\transformed\emoji2-1.2.0\AndroidManifest.xml:27:13-37
+50            <meta-data
+50-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Entez\.gradle\caches\9.7.1\transforms\c8c8c84da2902dd0004de3b8ab562db8\transformed\emoji2-1.2.0\AndroidManifest.xml:29:13-31:52
+51                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+51-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Entez\.gradle\caches\9.7.1\transforms\c8c8c84da2902dd0004de3b8ab562db8\transformed\emoji2-1.2.0\AndroidManifest.xml:30:17-75
+52                android:value="androidx.startup" />
+52-->[androidx.emoji2:emoji2:1.2.0] C:\Users\Entez\.gradle\caches\9.7.1\transforms\c8c8c84da2902dd0004de3b8ab562db8\transformed\emoji2-1.2.0\AndroidManifest.xml:31:17-49
+53            <meta-data
+53-->[androidx.lifecycle:lifecycle-process:2.4.1] C:\Users\Entez\.gradle\caches\9.7.1\transforms\b37be49d9db9e18c94bb5645c6c75e4b\transformed\lifecycle-process-2.4.1\AndroidManifest.xml:31:13-33:52
+54                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+54-->[androidx.lifecycle:lifecycle-process:2.4.1] C:\Users\Entez\.gradle\caches\9.7.1\transforms\b37be49d9db9e18c94bb5645c6c75e4b\transformed\lifecycle-process-2.4.1\AndroidManifest.xml:32:17-78
+55                android:value="androidx.startup" />
+55-->[androidx.lifecycle:lifecycle-process:2.4.1] C:\Users\Entez\.gradle\caches\9.7.1\transforms\b37be49d9db9e18c94bb5645c6c75e4b\transformed\lifecycle-process-2.4.1\AndroidManifest.xml:33:17-49
+56        </provider>
+57    </application>
+58
+59</manifest>

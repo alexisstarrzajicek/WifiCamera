@@ -1,0 +1,25 @@
+com.joyhonest.jh_camera
+color colorAccent
+color colorPrimary
+color colorPrimaryDark
+drawable ic_launcher_background
+drawable ic_launcher_foreground
+id DispImageView
+id btn_PCM
+id btn_PCM_Stop
+id btn_Pause
+id btn_Play
+id btn_Seek
+id btn_Stop
+id seekbar_exposure
+id text_exposure_value
+layout activity_play
+layout activity_start
+mipmap ic_launcher
+mipmap ic_launcher_round
+string app_name
+string app_namenoADJ
+string exposure_label
+string exposure_neutral
+string exposure_value
+style AppTheme

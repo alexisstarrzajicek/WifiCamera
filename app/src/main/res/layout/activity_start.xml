@@ -4,7 +4,7 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    tools:context="com.joyhonest.jh_camera.PlayActivity">
+    tools:context="com.joyhonest.jh_camera.StartActivity">
     <ImageView
         android:id="@+id/DispImageView"
         android:layout_width="0dp"
@@ -39,8 +39,38 @@
         app:layout_constraintLeft_toRightOf="@+id/btn_PCM"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="8dp"
+        android:background="#CC000000"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="8dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/btn_Play">
 
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/exposure_label"
+            android:textColor="@android:color/white" />
 
+        <SeekBar
+            android:id="@+id/seekbar_exposure"
+            android:layout_width="200dp"
+            android:layout_height="wrap_content"
+            android:contentDescription="@string/exposure_label"
+            android:enabled="false" />
 
+        <TextView
+            android:id="@+id/text_exposure_value"
+            android:layout_width="48dp"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:text="@string/exposure_neutral"
+            android:textColor="@android:color/white" />
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

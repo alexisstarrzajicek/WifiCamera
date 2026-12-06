@@ -10,6 +10,8 @@ import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.SeekBar;
+import android.widget.TextView;
 
 import com.joyhonest.wifination.wifination;
 
@@ -29,12 +31,17 @@ import java.io.InputStream;
 
 
 public class  StartActivity extends AppCompatActivity {
+    private static final int EXPOSURE_MIN = -3;
+    private static final int EXPOSURE_MAX = 3;
+
     private  String TAG = "Wifi_Camera";
     ImageView  DispImageView;
     boolean  bPlaying = false;
     Button   button_play;
     Button   button_PCM;
     Button   button_PCM_Stop;
+    private SeekBar exposureSeekBar;
+    private TextView exposureValue;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -45,6 +52,29 @@ public class  StartActivity extends AppCompatActivity {
         button_play = findViewById(R.id.btn_Play);
         button_PCM = findViewById(R.id.btn_PCM);
         button_PCM_Stop = findViewById(R.id.btn_PCM_Stop);
+        exposureSeekBar = findViewById(R.id.seekbar_exposure);
+        exposureValue = findViewById(R.id.text_exposure_value);
+        exposureSeekBar.setMax(EXPOSURE_MAX - EXPOSURE_MIN);
+        exposureSeekBar.setProgress(-EXPOSURE_MIN);
+        exposureSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                if (fromUser) {
+                    exposureValue.setText(getString(R.string.exposure_value, progress + EXPOSURE_MIN));
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar seekBar) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar seekBar) {
+                if (bPlaying) {
+                    wifination.naSetDeviceEV(seekBar.getProgress() + EXPOSURE_MIN);
+                }
+            }
+        });
 
         //button_stop = findViewById(R.id.btn_Stop);
         DispImageView = findViewById(R.id.DispImageView);
@@ -153,6 +183,7 @@ public class  StartActivity extends AppCompatActivity {
         {
             button_play.setText("Play");
         }
+        exposureSeekBar.setEnabled(bPlaying);
 
     }
 
@@ -193,6 +224,9 @@ public class  StartActivity extends AppCompatActivity {
     @Override
     protected void onPause() {
         super.onPause();
+        bPlaying = false;
+        button_play.setText("Play");
+        exposureSeekBar.setEnabled(false);
         wifination.naStop();
         Log.e("abc","onPause");
 

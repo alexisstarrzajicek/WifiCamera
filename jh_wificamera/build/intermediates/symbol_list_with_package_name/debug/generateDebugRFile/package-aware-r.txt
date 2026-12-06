@@ -1,0 +1,2 @@
+com.joyhonest.wifination
+xml joyhonest_device_filter

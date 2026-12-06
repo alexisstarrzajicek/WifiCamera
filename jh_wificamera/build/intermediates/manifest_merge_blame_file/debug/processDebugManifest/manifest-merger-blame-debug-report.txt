@@ -1,0 +1,42 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.joyhonest.wifination" >
+4
+5    <uses-sdk android:minSdkVersion="21" />
+6
+7    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+7-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:3:9-79
+7-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:3:26-77
+8    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+8-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:4:9-83
+8-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:4:26-80
+9    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+9-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:5:9-80
+9-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:5:26-77
+10    <uses-permission android:name="android.permission.INTERNET" />
+10-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:6:9-70
+10-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:6:26-68
+11    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+11-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:7:9-75
+11-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:7:26-72
+12    <uses-permission android:name="android.permission.WAKE_LOCK" />
+12-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:8:9-72
+12-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:8:26-69
+13    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+13-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:9:9-83
+13-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:9:26-81
+14    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" />
+14-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:10:9-84
+14-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:10:26-82
+15
+16    <!-- <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" /> -->
+17    <!-- <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" /> -->
+18    <application
+18-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:13:9-17:23
+19        android:largeHeap="true"
+19-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:14:13-37
+20        android:requestLegacyExternalStorage="true" >
+20-->E:\SkyScanner\WifiCamera\jh_wificamera\src\main\AndroidManifest.xml:15:13-56
+21    </application>
+22
+23</manifest>
