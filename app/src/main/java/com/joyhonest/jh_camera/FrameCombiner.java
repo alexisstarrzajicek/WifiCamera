@@ -25,4 +25,15 @@ final class FrameCombiner {
                 + (sample & 0xFF) + totalSamples / 2) / totalSamples;
         return 0xFF000000 | red << 16 | green << 8 | blue;
     }
+
+    static int applyDigitalGain(int pixel, int gainTenths) {
+        if (gainTenths <= 10) {
+            return pixel;
+        }
+
+        int red = Math.min(255, (((pixel >>> 16) & 0xFF) * gainTenths + 5) / 10);
+        int green = Math.min(255, (((pixel >>> 8) & 0xFF) * gainTenths + 5) / 10);
+        int blue = Math.min(255, ((pixel & 0xFF) * gainTenths + 5) / 10);
+        return 0xFF000000 | red << 16 | green << 8 | blue;
+    }
 }

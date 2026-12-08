@@ -47,6 +47,12 @@ public class  StartActivity extends AppCompatActivity {
     private static final int EXPOSURE_MAX = 3;
     private static final int MIN_COMBINATION_COUNT = 1;
     private static final int MAX_COMBINATION_COUNT = 16;
+    private static final int MIN_DIGITAL_GAIN_TENTHS = 10;
+    private static final int MAX_DIGITAL_GAIN_TENTHS = 40;
+    private static final int DIGITAL_GAIN_STEP_TENTHS = 5;
+    private static final int MIN_ZOOM_TENTHS = 10;
+    private static final int MAX_ZOOM_TENTHS = 40;
+    private static final int ZOOM_STEP_TENTHS = 5;
     private static final int WRITE_STORAGE_REQUEST = 1;
 
     private  String TAG = "Wifi_Camera";
@@ -60,12 +66,20 @@ public class  StartActivity extends AppCompatActivity {
     private Button accumulationPlus;
     private Button averageMinus;
     private Button averagePlus;
+    private Button gainMinus;
+    private Button gainPlus;
+    private Button zoomMinus;
+    private Button zoomPlus;
     private SeekBar exposureSeekBar;
     private TextView exposureValue;
     private TextView accumulationCountText;
     private TextView averageCountText;
+    private TextView gainValue;
+    private TextView zoomValue;
     private volatile int accumulationCount = 2;
     private volatile int averageCount = 1;
+    private volatile int digitalGainTenths = 10;
+    private volatile int zoomTenths = 10;
     private final Object frameProcessingLock = new Object();
     private final ExecutorService photoSaveExecutor = Executors.newSingleThreadExecutor();
     private int frameWidth;
@@ -98,12 +112,20 @@ public class  StartActivity extends AppCompatActivity {
         accumulationPlus = findViewById(R.id.btn_accumulation_plus);
         averageMinus = findViewById(R.id.btn_average_minus);
         averagePlus = findViewById(R.id.btn_average_plus);
+        gainMinus = findViewById(R.id.btn_gain_minus);
+        gainPlus = findViewById(R.id.btn_gain_plus);
+        zoomMinus = findViewById(R.id.btn_zoom_minus);
+        zoomPlus = findViewById(R.id.btn_zoom_plus);
         exposureSeekBar = findViewById(R.id.seekbar_exposure);
         exposureValue = findViewById(R.id.text_exposure_value);
         accumulationCountText = findViewById(R.id.text_accumulation_count);
         averageCountText = findViewById(R.id.text_average_count);
+        gainValue = findViewById(R.id.text_gain_value);
+        zoomValue = findViewById(R.id.text_zoom_value);
         accumulationCountText.setText(String.valueOf(accumulationCount));
         averageCountText.setText(String.valueOf(averageCount));
+        updateDigitalGainLabel();
+        updateZoomLabel();
         exposureSeekBar.setMax(EXPOSURE_MAX - EXPOSURE_MIN);
         exposureSeekBar.setProgress(-EXPOSURE_MIN);
         exposureSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
@@ -136,6 +158,10 @@ public class  StartActivity extends AppCompatActivity {
         accumulationPlus.setOnClickListener(view -> changeAccumulationCount(1));
         averageMinus.setOnClickListener(view -> changeAverageCount(-1));
         averagePlus.setOnClickListener(view -> changeAverageCount(1));
+        gainMinus.setOnClickListener(view -> changeDigitalGain(-DIGITAL_GAIN_STEP_TENTHS));
+        gainPlus.setOnClickListener(view -> changeDigitalGain(DIGITAL_GAIN_STEP_TENTHS));
+        zoomMinus.setOnClickListener(view -> changeZoom(-ZOOM_STEP_TENTHS));
+        zoomPlus.setOnClickListener(view -> changeZoom(ZOOM_STEP_TENTHS));
         button_PCM.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -211,6 +237,10 @@ public class  StartActivity extends AppCompatActivity {
 //            wifination.naSetGsensorRotaFillWhite(true);
             wifination.naInit("");
             wifination.naSetRevBmp(true);
+            wifination.naSetbRotaHV(false);
+            wifination.naSetEnableRotate(false);
+            wifination.naRotation(90);
+            wifination.naSetScale(zoomTenths / 10.0f);
             wifination.naGetStatus();
             wifination.naGetStatus();
             bPlaying = true;
@@ -229,6 +259,7 @@ public class  StartActivity extends AppCompatActivity {
         {
             bPlaying = false;
             cancelPendingImageCombinations();
+            wifination.naSetScale(1.0f);
             wifination.naStopRecord_All();
             wifination.naStop();
         }
@@ -285,6 +316,7 @@ public class  StartActivity extends AppCompatActivity {
         exposureSeekBar.setEnabled(false);
         button_capture.setEnabled(false);
         cancelPendingImageCombinations();
+        wifination.naSetScale(1.0f);
         wifination.naStop();
         Log.e("abc","onPause");
 
@@ -332,6 +364,35 @@ public class  StartActivity extends AppCompatActivity {
                 Math.min(MAX_COMBINATION_COUNT, averageCount + change));
         averageCountText.setText(String.valueOf(averageCount));
         updateCaptureButtonLabel();
+    }
+
+    private void changeDigitalGain(int change) {
+        digitalGainTenths = Math.max(MIN_DIGITAL_GAIN_TENTHS,
+                Math.min(MAX_DIGITAL_GAIN_TENTHS, digitalGainTenths + change));
+        updateDigitalGainLabel();
+    }
+
+    private void updateDigitalGainLabel() {
+        if (gainValue != null) {
+            gainValue.setText(getString(R.string.digital_gain_value_format,
+                    digitalGainTenths / 10.0f));
+        }
+    }
+
+    private void changeZoom(int change) {
+        zoomTenths = Math.max(MIN_ZOOM_TENTHS,
+                Math.min(MAX_ZOOM_TENTHS, zoomTenths + change));
+        updateZoomLabel();
+        if (bPlaying) {
+            wifination.naSetScale(zoomTenths / 10.0f);
+        }
+    }
+
+    private void updateZoomLabel() {
+        if (zoomValue != null) {
+            zoomValue.setText(getString(R.string.zoom_value_format,
+                    zoomTenths / 10.0f));
+        }
     }
 
     private void updateCaptureButtonLabel() {
@@ -466,6 +527,13 @@ public class  StartActivity extends AppCompatActivity {
                 averageFrames++;
                 if (averageFrames >= averageTargetFrames) {
                     averagedPhoto = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                    int gainTenths = digitalGainTenths;
+                    if (gainTenths > 10) {
+                        for (int i = 0; i < pixelCount; i++) {
+                            averagePixels[i] =
+                                    FrameCombiner.applyDigitalGain(averagePixels[i], gainTenths);
+                        }
+                    }
                     averagedPhoto.setPixels(averagePixels, 0, width, 0, 0, width, height);
                     averageCaptureActive = false;
                     averagePixels = null;
@@ -497,6 +565,13 @@ public class  StartActivity extends AppCompatActivity {
                 accumulationFrames++;
                 if (accumulationFrames >= currentAccumulationCount) {
                     accumulatedPreview = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                    int gainTenths = digitalGainTenths;
+                    if (gainTenths > 10) {
+                        for (int i = 0; i < pixelCount; i++) {
+                            accumulationPixels[i] =
+                                    FrameCombiner.applyDigitalGain(accumulationPixels[i], gainTenths);
+                        }
+                    }
                     accumulatedPreview.setPixels(accumulationPixels, 0, width, 0, 0, width, height);
                     accumulationFrames = 0;
                     previewGeneration = accumulationGeneration;
@@ -633,7 +708,22 @@ public class  StartActivity extends AppCompatActivity {
     @Subscriber(tag = "ReceiveBMP")
     private void ReviceBMP(Bitmap bmp) {
         if (bPlaying && accumulationCount <= 1) {
-            DispImageView.setImageBitmap(bmp);
+            int gainTenths = digitalGainTenths;
+            if (gainTenths <= 10) {
+                DispImageView.setImageBitmap(bmp);
+                return;
+            }
+
+            int width = bmp.getWidth();
+            int height = bmp.getHeight();
+            Bitmap gained = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            int[] pixels = new int[width * height];
+            bmp.getPixels(pixels, 0, width, 0, 0, width, height);
+            for (int i = 0; i < pixels.length; i++) {
+                pixels[i] = FrameCombiner.applyDigitalGain(pixels[i], gainTenths);
+            }
+            gained.setPixels(pixels, 0, width, 0, 0, width, height);
+            DispImageView.setImageBitmap(gained);
         }
         //wifination.naResetHandle();
     }
