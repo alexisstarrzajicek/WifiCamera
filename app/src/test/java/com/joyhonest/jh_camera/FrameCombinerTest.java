@@ -6,11 +6,12 @@ import static org.junit.Assert.assertEquals;
 
 public class FrameCombinerTest {
     @Test
-    public void maximumSelectsTheHighestValueForEachColorChannel() {
-        int first = 0xFF12A040;
-        int second = 0xFF20A03F;
+    public void accumulationAddsFrameValuesAndSaturatesAtWhite() {
+        int first = 0xFF123040;
+        int second = 0xFF20803F;
 
-        assertEquals(0xFF20A040, FrameCombiner.maximum(first, second));
+        assertEquals(0xFF32B07F, FrameCombiner.addWithSaturation(first, second));
+        assertEquals(0xFFFFFFFF, FrameCombiner.addWithSaturation(0xFFB08040, 0xFF80A0C0));
     }
 
     @Test

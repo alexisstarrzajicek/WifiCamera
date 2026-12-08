@@ -3,7 +3,7 @@
     <color name="colorAccent">#FF4081</color>
     <color name="colorPrimary">#3F51B5</color>
     <color name="colorPrimaryDark">#303F9F</color>
-    <string name="accumulation_label">Preview max</string>
+    <string name="accumulation_label">Preview exposure</string>
     <string name="app_name">JH_Camera</string>
     <string name="app_namenoADJ">JH_Camera_noADJ</string>
     <string name="average_capture_started">Averaging %1$d preview frames...</string>

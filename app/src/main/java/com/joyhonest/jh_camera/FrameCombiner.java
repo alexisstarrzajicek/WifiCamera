@@ -4,10 +4,10 @@ final class FrameCombiner {
     private FrameCombiner() {
     }
 
-    static int maximum(int first, int second) {
-        int red = Math.max((first >>> 16) & 0xFF, (second >>> 16) & 0xFF);
-        int green = Math.max((first >>> 8) & 0xFF, (second >>> 8) & 0xFF);
-        int blue = Math.max(first & 0xFF, second & 0xFF);
+    static int addWithSaturation(int accumulated, int sample) {
+        int red = Math.min(255, ((accumulated >>> 16) & 0xFF) + ((sample >>> 16) & 0xFF));
+        int green = Math.min(255, ((accumulated >>> 8) & 0xFF) + ((sample >>> 8) & 0xFF));
+        int blue = Math.min(255, (accumulated & 0xFF) + (sample & 0xFF));
         return 0xFF000000 | red << 16 | green << 8 | blue;
     }
 

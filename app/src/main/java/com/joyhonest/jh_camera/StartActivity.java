@@ -556,7 +556,7 @@ public class  StartActivity extends AppCompatActivity {
                     } else {
                         for (int i = 0; i < chunkLength; i++) {
                             int pixelIndex = offset + i;
-                            accumulationPixels[pixelIndex] = FrameCombiner.maximum(
+                            accumulationPixels[pixelIndex] = FrameCombiner.addWithSaturation(
                                     accumulationPixels[pixelIndex], frameBuffer[i]);
                         }
                     }
