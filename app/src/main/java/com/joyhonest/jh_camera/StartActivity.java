@@ -8,11 +8,15 @@ import android.media.AudioFormat;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
-import android.os.Environment;
 import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.Log;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.SeekBar;
@@ -45,8 +49,6 @@ import java.util.concurrent.Executors;
 public class  StartActivity extends AppCompatActivity {
     private static final int EXPOSURE_MIN = -3;
     private static final int EXPOSURE_MAX = 3;
-    private static final int MIN_COMBINATION_COUNT = 1;
-    private static final int MAX_COMBINATION_COUNT = 16;
     private static final int MIN_DIGITAL_GAIN_TENTHS = 10;
     private static final int MAX_DIGITAL_GAIN_TENTHS = 40;
     private static final int DIGITAL_GAIN_STEP_TENTHS = 5;
@@ -54,6 +56,20 @@ public class  StartActivity extends AppCompatActivity {
     private static final int MAX_ZOOM_TENTHS = 40;
     private static final int ZOOM_STEP_TENTHS = 5;
     private static final int WRITE_STORAGE_REQUEST = 1;
+    private static final long LIVE_PREVIEW_UPDATE_INTERVAL_MS = 400L;
+    private static final long CAPTURE_TIMER_TICK_MS = 250L;
+
+    private static final class CaptureResult {
+        final Bitmap bitmap;
+        final long elapsedMs;
+        final int generation;
+
+        CaptureResult(Bitmap bitmap, long elapsedMs, int generation) {
+            this.bitmap = bitmap;
+            this.elapsedMs = elapsedMs;
+            this.generation = generation;
+        }
+    }
 
     private  String TAG = "Wifi_Camera";
     ImageView  DispImageView;
@@ -76,26 +92,93 @@ public class  StartActivity extends AppCompatActivity {
     private TextView averageCountText;
     private TextView gainValue;
     private TextView zoomValue;
-    private volatile int accumulationCount = 2;
-    private volatile int averageCount = 1;
+    private View photoReviewOverlay;
+    private TextView reviewTitleText;
+    private ImageView reviewImageView;
+    private Button deletePhotoButton;
+    private Button keepPhotoButton;
+    private volatile int previewExposureStepIndex = 1;
+    private volatile int photoAverageStepIndex = 0;
     private volatile int digitalGainTenths = 10;
     private volatile int zoomTenths = 10;
     private final Object frameProcessingLock = new Object();
     private final ExecutorService photoSaveExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private int frameWidth;
     private int frameHeight;
     private int frameBufferRows;
     private int[] frameBuffer;
     private int[] accumulationPixels;
     private int accumulationFrames;
-    private int[] averagePixels;
-    private int averageFrames;
-    private int averageTargetFrames;
-    private boolean averageCaptureActive;
-    private volatile boolean averageCaptureInProgress;
+    private long accumulationStartMs;
+    private long lastPreviewUpdateMs;
     private volatile int accumulationGeneration;
-    private boolean pendingAverageCapturePermission;
-    private int pendingAverageFrameCount;
+    private boolean captureActive;
+    private boolean captureFinalizing;
+    private volatile boolean captureInProgress;
+    private int captureGeneration;
+    private long captureSubExposureMs;
+    private long captureTargetDurationMs;
+    private long captureStartMs;
+    private long captureSubExposureStartMs;
+    private long lastCapturePreviewUpdateMs;
+    private int[] captureSubExposurePixels;
+    private int captureSubExposureFrames;
+    private int[] averageRedSums;
+    private int[] averageGreenSums;
+    private int[] averageBlueSums;
+    private int completedSubExposures;
+    private volatile boolean isReviewingPhoto;
+    private Bitmap pendingReviewBitmap;
+    private boolean saveInProgress;
+    private boolean pendingKeepPhotoPermission;
+
+    private final Runnable captureTimerRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!captureInProgress || isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            long nowMs = SystemClock.elapsedRealtime();
+            boolean shouldFinalize = false;
+            int generationToFinalize = 0;
+            long elapsedMs;
+            long targetMs;
+
+            synchronized (frameProcessingLock) {
+                if (!captureActive || captureFinalizing) {
+                    return;
+                }
+                elapsedMs = nowMs - captureStartMs;
+                targetMs = captureTargetDurationMs;
+                if (targetMs > 0L && elapsedMs >= targetMs && hasCapturedAnyFramesLocked()) {
+                    captureFinalizing = true;
+                    generationToFinalize = captureGeneration;
+                    shouldFinalize = true;
+                }
+            }
+
+            if (shouldFinalize) {
+                button_capture.setEnabled(false);
+                button_capture.setText(R.string.processing_photo);
+                final int expectedGeneration = generationToFinalize;
+                photoSaveExecutor.execute(() -> {
+                    CaptureResult result;
+                    synchronized (frameProcessingLock) {
+                        result = finalizeCaptureLocked(false, SystemClock.elapsedRealtime(), expectedGeneration);
+                    }
+                    if (result != null) {
+                        runOnUiThread(() -> onCaptureCompleted(result));
+                    }
+                });
+                return;
+            }
+
+            updateCaptureProgressLabel(elapsedMs, targetMs);
+            mainHandler.postDelayed(this, CAPTURE_TIMER_TICK_MS);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -122,8 +205,13 @@ public class  StartActivity extends AppCompatActivity {
         averageCountText = findViewById(R.id.text_average_count);
         gainValue = findViewById(R.id.text_gain_value);
         zoomValue = findViewById(R.id.text_zoom_value);
-        accumulationCountText.setText(String.valueOf(accumulationCount));
-        averageCountText.setText(String.valueOf(averageCount));
+        photoReviewOverlay = findViewById(R.id.photo_review_overlay);
+        reviewTitleText = findViewById(R.id.text_review_title);
+        reviewImageView = findViewById(R.id.image_photo_review);
+        deletePhotoButton = findViewById(R.id.btn_delete_photo);
+        keepPhotoButton = findViewById(R.id.btn_keep_photo);
+        updatePreviewExposureLabel();
+        updatePhotoAverageLabel();
         updateDigitalGainLabel();
         updateZoomLabel();
         exposureSeekBar.setMax(EXPOSURE_MAX - EXPOSURE_MIN);
@@ -154,10 +242,12 @@ public class  StartActivity extends AppCompatActivity {
         button_play.setOnClickListener(view->DoPlay());
         updateCaptureButtonLabel();
         button_capture.setOnClickListener(view -> onPhotoButtonPressed());
-        accumulationMinus.setOnClickListener(view -> changeAccumulationCount(-1));
-        accumulationPlus.setOnClickListener(view -> changeAccumulationCount(1));
-        averageMinus.setOnClickListener(view -> changeAverageCount(-1));
-        averagePlus.setOnClickListener(view -> changeAverageCount(1));
+        deletePhotoButton.setOnClickListener(view -> onDeletePhotoPressed());
+        keepPhotoButton.setOnClickListener(view -> onKeepPhotoPressed());
+        accumulationMinus.setOnClickListener(view -> changePreviewExposureStep(-1));
+        accumulationPlus.setOnClickListener(view -> changePreviewExposureStep(1));
+        averageMinus.setOnClickListener(view -> changePhotoAverageStep(-1));
+        averagePlus.setOnClickListener(view -> changePhotoAverageStep(1));
         gainMinus.setOnClickListener(view -> changeDigitalGain(-DIGITAL_GAIN_STEP_TENTHS));
         gainPlus.setOnClickListener(view -> changeDigitalGain(DIGITAL_GAIN_STEP_TENTHS));
         zoomMinus.setOnClickListener(view -> changeZoom(-ZOOM_STEP_TENTHS));
@@ -266,14 +356,16 @@ public class  StartActivity extends AppCompatActivity {
 
         if(bPlaying)
         {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             button_play.setText("Stop");
         }
         else
         {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             button_play.setText("Play");
         }
-        exposureSeekBar.setEnabled(bPlaying);
-        button_capture.setEnabled(bPlaying && !averageCaptureInProgress);
+        updateControlStates();
+        updateCaptureButtonLabel();
 
     }
 
@@ -312,10 +404,11 @@ public class  StartActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         bPlaying = false;
+        getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         button_play.setText("Play");
-        exposureSeekBar.setEnabled(false);
-        button_capture.setEnabled(false);
         cancelPendingImageCombinations();
+        updateControlStates();
+        updateCaptureButtonLabel();
         wifination.naSetScale(1.0f);
         wifination.naStop();
         Log.e("abc","onPause");
@@ -323,47 +416,80 @@ public class  StartActivity extends AppCompatActivity {
     }
 
     @Override
+    public void onBackPressed() {
+        if (isReviewingPhoto) {
+            if (!saveInProgress) {
+                onDeletePhotoPressed();
+            }
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode != WRITE_STORAGE_REQUEST || !pendingAverageCapturePermission) {
+        if (requestCode != WRITE_STORAGE_REQUEST || !pendingKeepPhotoPermission) {
             return;
         }
 
-        pendingAverageCapturePermission = false;
+        pendingKeepPhotoPermission = false;
         if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            if (bPlaying) {
-                startAverageCapture(pendingAverageFrameCount);
+            if (isReviewingPhoto && pendingReviewBitmap != null && !saveInProgress) {
+                saveReviewedPhoto();
             }
         } else {
             Toast.makeText(this, R.string.storage_permission_required, Toast.LENGTH_SHORT).show();
         }
     }
 
-    private void changeAccumulationCount(int change) {
-        int newCount = Math.max(MIN_COMBINATION_COUNT,
-                Math.min(MAX_COMBINATION_COUNT, accumulationCount + change));
-        if (newCount == accumulationCount) {
+    private void changePreviewExposureStep(int delta) {
+        if (captureInProgress || isReviewingPhoto) {
+            return;
+        }
+
+        int newIndex = FrameCombiner.clampDurationStepIndex(previewExposureStepIndex + delta);
+        if (newIndex == previewExposureStepIndex) {
             return;
         }
 
         synchronized (frameProcessingLock) {
-            accumulationCount = newCount;
+            previewExposureStepIndex = newIndex;
             accumulationFrames = 0;
             accumulationPixels = null;
             accumulationGeneration++;
         }
-        accumulationCountText.setText(String.valueOf(newCount));
+        updatePreviewExposureLabel();
+        updateCaptureButtonLabel();
     }
 
-    private void changeAverageCount(int change) {
-        if (averageCaptureInProgress) {
+    private void updatePreviewExposureLabel() {
+        if (accumulationCountText != null) {
+            long durationMs = FrameCombiner.durationForStepIndex(previewExposureStepIndex);
+            accumulationCountText.setText(FrameCombiner.formatDurationShort(durationMs));
+        }
+    }
+
+    private void changePhotoAverageStep(int delta) {
+        if (captureInProgress || isReviewingPhoto) {
             return;
         }
 
-        averageCount = Math.max(MIN_COMBINATION_COUNT,
-                Math.min(MAX_COMBINATION_COUNT, averageCount + change));
-        averageCountText.setText(String.valueOf(averageCount));
+        int newIndex = FrameCombiner.clampDurationStepIndex(photoAverageStepIndex + delta);
+        if (newIndex == photoAverageStepIndex) {
+            return;
+        }
+
+        photoAverageStepIndex = newIndex;
+        updatePhotoAverageLabel();
         updateCaptureButtonLabel();
+    }
+
+    private void updatePhotoAverageLabel() {
+        if (averageCountText != null) {
+            long durationMs = FrameCombiner.durationForStepIndex(photoAverageStepIndex);
+            averageCountText.setText(FrameCombiner.formatDurationShort(durationMs));
+        }
     }
 
     private void changeDigitalGain(int change) {
@@ -395,74 +521,150 @@ public class  StartActivity extends AppCompatActivity {
         }
     }
 
+    private void updateControlStates() {
+        boolean canAdjustDurations = !captureInProgress && !isReviewingPhoto;
+        exposureSeekBar.setEnabled(bPlaying && !isReviewingPhoto);
+        accumulationMinus.setEnabled(canAdjustDurations);
+        accumulationPlus.setEnabled(canAdjustDurations);
+        averageMinus.setEnabled(canAdjustDurations);
+        averagePlus.setEnabled(canAdjustDurations);
+        button_capture.setEnabled(bPlaying && !isReviewingPhoto && !saveInProgress);
+    }
+
     private void updateCaptureButtonLabel() {
-        if (averageCount > 1) {
-            button_capture.setText(getString(R.string.average_photo_button, averageCount));
+        if (captureInProgress) {
+            long nowMs = SystemClock.elapsedRealtime();
+            updateCaptureProgressLabel(nowMs - captureStartMs, captureTargetDurationMs);
+            return;
+        }
+
+        long subMs = FrameCombiner.durationForStepIndex(previewExposureStepIndex);
+        long avgMs = FrameCombiner.durationForStepIndex(photoAverageStepIndex);
+        long effectiveMs = FrameCombiner.effectiveCaptureDurationMs(subMs, avgMs);
+        if (effectiveMs > 0L) {
+            button_capture.setText(getString(
+                    R.string.expose_photo_button,
+                    FrameCombiner.formatDurationShort(effectiveMs)));
         } else {
             button_capture.setText(R.string.take_photo);
         }
     }
 
-    private void onPhotoButtonPressed() {
-        if (!bPlaying || averageCaptureInProgress) {
+    private void updateCaptureProgressLabel(long elapsedMs, long targetMs) {
+        if (targetMs <= 0L) {
+            button_capture.setText(R.string.processing_photo);
             return;
         }
-
-        if (averageCount == 1) {
-            wifination.naSentPhotoKey();
-            Toast.makeText(this, R.string.photo_request_sent, Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
-                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                != PackageManager.PERMISSION_GRANTED) {
-            pendingAverageCapturePermission = true;
-            pendingAverageFrameCount = averageCount;
-            requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, WRITE_STORAGE_REQUEST);
-            return;
-        }
-
-        startAverageCapture(averageCount);
+        String progress = FrameCombiner.formatClockProgress(elapsedMs, targetMs);
+        button_capture.setText(getString(R.string.finish_exposure_button, progress));
     }
 
-    private void startAverageCapture(int frameCount) {
-        if (!bPlaying || averageCaptureInProgress) {
+    private void onPhotoButtonPressed() {
+        if (isReviewingPhoto || saveInProgress) {
             return;
         }
 
+        if (captureInProgress) {
+            finishCaptureEarly();
+            return;
+        }
+
+        if (!bPlaying) {
+            return;
+        }
+
+        startExposureCapture();
+    }
+
+    private void startExposureCapture() {
+        if (!bPlaying || captureInProgress || isReviewingPhoto) {
+            return;
+        }
+
+        long subMs = FrameCombiner.durationForStepIndex(previewExposureStepIndex);
+        long avgMs = FrameCombiner.durationForStepIndex(photoAverageStepIndex);
+        long targetMs = FrameCombiner.effectiveCaptureDurationMs(subMs, avgMs);
+        long nowMs = SystemClock.elapsedRealtime();
+
         synchronized (frameProcessingLock) {
-            averageCaptureInProgress = true;
-            averageCaptureActive = true;
-            averageTargetFrames = frameCount;
-            averageFrames = 0;
-            averagePixels = null;
+            captureGeneration++;
+            captureInProgress = true;
+            captureActive = true;
+            captureFinalizing = false;
+            captureSubExposureMs = subMs;
+            captureTargetDurationMs = targetMs;
+            captureStartMs = nowMs;
+            captureSubExposureStartMs = nowMs;
+            lastCapturePreviewUpdateMs = 0L;
+            captureSubExposureFrames = 0;
+            captureSubExposurePixels = null;
+            completedSubExposures = 0;
+            averageRedSums = null;
+            averageGreenSums = null;
+            averageBlueSums = null;
             accumulationFrames = 0;
             accumulationPixels = null;
             accumulationGeneration++;
         }
+
+        updateControlStates();
+        if (targetMs <= 0L) {
+            button_capture.setEnabled(false);
+            button_capture.setText(R.string.processing_photo);
+        } else {
+            updateCaptureProgressLabel(0L, targetMs);
+            mainHandler.removeCallbacks(captureTimerRunnable);
+            mainHandler.postDelayed(captureTimerRunnable, CAPTURE_TIMER_TICK_MS);
+            if (targetMs >= 2_000L) {
+                Toast.makeText(
+                        this,
+                        getString(R.string.exposure_capture_started,
+                                FrameCombiner.formatDurationShort(targetMs)),
+                        Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void finishCaptureEarly() {
+        mainHandler.removeCallbacks(captureTimerRunnable);
+        final int expectedGeneration;
+        synchronized (frameProcessingLock) {
+            if (!captureActive || captureFinalizing) {
+                return;
+            }
+            captureFinalizing = true;
+            expectedGeneration = captureGeneration;
+        }
+
         button_capture.setEnabled(false);
-        averageMinus.setEnabled(false);
-        averagePlus.setEnabled(false);
-        Toast.makeText(this, getString(R.string.average_capture_started, frameCount),
-                Toast.LENGTH_SHORT).show();
+        button_capture.setText(R.string.processing_photo);
+        photoSaveExecutor.execute(() -> {
+            CaptureResult result;
+            synchronized (frameProcessingLock) {
+                result = finalizeCaptureLocked(true, SystemClock.elapsedRealtime(), expectedGeneration);
+            }
+            if (result != null) {
+                runOnUiThread(() -> onCaptureCompleted(result));
+            }
+        });
     }
 
     private void cancelPendingImageCombinations() {
-        pendingAverageCapturePermission = false;
+        mainHandler.removeCallbacks(captureTimerRunnable);
         synchronized (frameProcessingLock) {
             accumulationFrames = 0;
             accumulationPixels = null;
             accumulationGeneration++;
-            if (averageCaptureActive) {
-                averageCaptureActive = false;
-                averageFrames = 0;
-                averagePixels = null;
-                averageCaptureInProgress = false;
-                averageMinus.setEnabled(true);
-                averagePlus.setEnabled(true);
-            }
+            captureGeneration++;
+            captureActive = false;
+            captureFinalizing = false;
+            captureInProgress = false;
+            captureSubExposureFrames = 0;
+            captureSubExposurePixels = null;
+            completedSubExposures = 0;
+            averageRedSums = null;
+            averageGreenSums = null;
+            averageBlueSums = null;
         }
     }
 
@@ -477,128 +679,402 @@ public class  StartActivity extends AppCompatActivity {
         frameBuffer = new int[width * frameBufferRows];
         accumulationPixels = null;
         accumulationFrames = 0;
-        averagePixels = null;
-        averageFrames = 0;
+        captureSubExposurePixels = null;
+        captureSubExposureFrames = 0;
+        averageRedSums = null;
+        averageGreenSums = null;
+        averageBlueSums = null;
+        completedSubExposures = 0;
+    }
+
+    private void ensureAverageSumBuffers(int pixelCount) {
+        if (averageRedSums == null || averageRedSums.length != pixelCount) {
+            averageRedSums = new int[pixelCount];
+            averageGreenSums = new int[pixelCount];
+            averageBlueSums = new int[pixelCount];
+            completedSubExposures = 0;
+        }
+    }
+
+    private boolean hasCapturedAnyFramesLocked() {
+        return completedSubExposures > 0 || captureSubExposureFrames > 0;
+    }
+
+    private Bitmap buildLiveCapturePreviewLocked(int width, int height) {
+        int pixelCount = width * height;
+        int gainTenths = digitalGainTenths;
+        if (completedSubExposures > 0 && averageRedSums != null) {
+            int[] outPixels = new int[pixelCount];
+            FrameCombiner.resolveAveragedPixels(
+                    averageRedSums, averageGreenSums, averageBlueSums,
+                    completedSubExposures, gainTenths, outPixels);
+            Bitmap preview = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            preview.setPixels(outPixels, 0, width, 0, 0, width, height);
+            return preview;
+        }
+        if (captureSubExposureFrames > 0 && captureSubExposurePixels != null) {
+            int[] outPixels = new int[pixelCount];
+            FrameCombiner.applyDigitalGainToBuffer(captureSubExposurePixels, gainTenths, outPixels);
+            Bitmap preview = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            preview.setPixels(outPixels, 0, width, 0, 0, width, height);
+            return preview;
+        }
+        return null;
+    }
+
+    private CaptureResult finalizeCaptureLocked(
+            boolean forceEarlyFinish, long nowMs, int expectedGeneration) {
+        if (!captureActive || captureGeneration != expectedGeneration) {
+            return null;
+        }
+
+        long elapsedMs = Math.max(0L, nowMs - captureStartMs);
+        if (!forceEarlyFinish && captureTargetDurationMs > 0L && elapsedMs < captureTargetDurationMs) {
+            return null;
+        }
+
+        int pixelCount = frameWidth * frameHeight;
+        if (captureSubExposureFrames > 0 && captureSubExposurePixels != null && pixelCount > 0
+                && (captureSubExposureMs <= 0L
+                    || (nowMs - captureSubExposureStartMs) >= captureSubExposureMs)) {
+            ensureAverageSumBuffers(pixelCount);
+            FrameCombiner.accumulateRgbSums(
+                    captureSubExposurePixels, 0, pixelCount,
+                    averageRedSums, averageGreenSums, averageBlueSums);
+            completedSubExposures++;
+            captureSubExposureFrames = 0;
+            captureSubExposurePixels = null;
+        }
+
+        Bitmap resultBitmap = null;
+        int gainTenths = digitalGainTenths;
+        if (completedSubExposures > 0 && averageRedSums != null && pixelCount > 0) {
+            int[] outPixels = new int[pixelCount];
+            FrameCombiner.resolveAveragedPixels(
+                    averageRedSums, averageGreenSums, averageBlueSums,
+                    completedSubExposures, gainTenths, outPixels);
+            resultBitmap = Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888);
+            resultBitmap.setPixels(outPixels, 0, frameWidth, 0, 0, frameWidth, frameHeight);
+        } else if (captureSubExposureFrames > 0 && captureSubExposurePixels != null && pixelCount > 0) {
+            int[] outPixels = new int[pixelCount];
+            FrameCombiner.applyDigitalGainToBuffer(captureSubExposurePixels, gainTenths, outPixels);
+            resultBitmap = Bitmap.createBitmap(frameWidth, frameHeight, Bitmap.Config.ARGB_8888);
+            resultBitmap.setPixels(outPixels, 0, frameWidth, 0, 0, frameWidth, frameHeight);
+        } else if (!forceEarlyFinish) {
+            captureFinalizing = false;
+            return null;
+        }
+
+        long reportedDurationMs = forceEarlyFinish
+                ? elapsedMs
+                : Math.max(captureTargetDurationMs, elapsedMs);
+        int finishedGeneration = captureGeneration;
+        captureActive = false;
+        captureFinalizing = false;
+        captureInProgress = false;
+        captureSubExposurePixels = null;
+        captureSubExposureFrames = 0;
+        averageRedSums = null;
+        averageGreenSums = null;
+        averageBlueSums = null;
+        completedSubExposures = 0;
+        return new CaptureResult(resultBitmap, reportedDurationMs, finishedGeneration);
+    }
+
+    private void onCaptureCompleted(CaptureResult result) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+
+        synchronized (frameProcessingLock) {
+            if (result.generation != captureGeneration) {
+                return;
+            }
+        }
+
+        mainHandler.removeCallbacks(captureTimerRunnable);
+        if (result.bitmap != null) {
+            showPhotoReview(result.bitmap, result.elapsedMs);
+        } else {
+            updateControlStates();
+            updateCaptureButtonLabel();
+            Toast.makeText(this, R.string.no_frames_captured, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void showPhotoReview(Bitmap bitmap, long exposureDurationMs) {
+        reviewImageView.setImageDrawable(null);
+        pendingReviewBitmap = bitmap;
+        isReviewingPhoto = true;
+        saveInProgress = false;
+
+        if (exposureDurationMs >= 200L) {
+            reviewTitleText.setText(getString(
+                    R.string.photo_preview_duration_title,
+                    FrameCombiner.formatDurationShort(exposureDurationMs)));
+        } else {
+            reviewTitleText.setText(R.string.photo_preview_title);
+        }
+
+        keepPhotoButton.setEnabled(true);
+        deletePhotoButton.setEnabled(true);
+        reviewImageView.setImageBitmap(bitmap);
+        photoReviewOverlay.setVisibility(View.VISIBLE);
+        updateControlStates();
+        updateCaptureButtonLabel();
+    }
+
+    private void dismissPhotoReview() {
+        pendingKeepPhotoPermission = false;
+        saveInProgress = false;
+        isReviewingPhoto = false;
+        photoReviewOverlay.setVisibility(View.GONE);
+        reviewImageView.setImageDrawable(null);
+        pendingReviewBitmap = null;
+        synchronized (frameProcessingLock) {
+            accumulationFrames = 0;
+            accumulationPixels = null;
+            accumulationGeneration++;
+        }
+        updateControlStates();
+        updateCaptureButtonLabel();
+    }
+
+    private void onDeletePhotoPressed() {
+        if (!isReviewingPhoto || saveInProgress) {
+            return;
+        }
+
+        dismissPhotoReview();
+        Toast.makeText(this, R.string.photo_deleted, Toast.LENGTH_SHORT).show();
+    }
+
+    private void onKeepPhotoPressed() {
+        if (!isReviewingPhoto || saveInProgress || pendingReviewBitmap == null) {
+            return;
+        }
+
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                && checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            pendingKeepPhotoPermission = true;
+            requestPermissions(
+                    new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE},
+                    WRITE_STORAGE_REQUEST);
+            return;
+        }
+
+        saveReviewedPhoto();
+    }
+
+    private void saveReviewedPhoto() {
+        final Bitmap bitmapToSave = pendingReviewBitmap;
+        if (bitmapToSave == null || saveInProgress) {
+            return;
+        }
+
+        saveInProgress = true;
+        keepPhotoButton.setEnabled(false);
+        deletePhotoButton.setEnabled(false);
+        updateControlStates();
+        photoSaveExecutor.execute(() -> {
+            boolean saved = writePhotoToGallery(bitmapToSave);
+            finishReviewedPhotoSave(saved);
+        });
     }
 
     @Subscriber(tag = "ReceiveBMP", mode = ThreadMode.POST)
     private void combinePreviewFrames(Bitmap frame) {
-        Bitmap accumulatedPreview = null;
-        Bitmap averagedPhoto = null;
+        if (!bPlaying || isReviewingPhoto || frame == null) {
+            return;
+        }
+
+        long nowMs = SystemClock.elapsedRealtime();
+        Bitmap previewToDisplay = null;
+        boolean directPreviewFrame = false;
+        boolean isCapturePreview = false;
         int previewGeneration = 0;
-        int previewCount = accumulationCount;
+        CaptureResult completedCapture = null;
 
         synchronized (frameProcessingLock) {
-            if (!bPlaying || frame == null) {
-                return;
-            }
-
-            boolean averaging = averageCaptureActive;
-            int currentAccumulationCount = accumulationCount;
-            if (currentAccumulationCount <= 1 && !averaging) {
-                accumulationFrames = 0;
-                accumulationPixels = null;
+            if (!bPlaying || isReviewingPhoto) {
                 return;
             }
 
             int width = frame.getWidth();
             int height = frame.getHeight();
+            if (width <= 0 || height <= 0) {
+                return;
+            }
             ensureFrameBuffers(width, height);
             int pixelCount = width * height;
 
-            if (averaging) {
-                if (averagePixels == null) {
-                    averagePixels = new int[pixelCount];
-                    averageFrames = 0;
-                }
-
-                int previousFrames = averageFrames;
-                for (int top = 0; top < height; top += frameBufferRows) {
-                    int rows = Math.min(frameBufferRows, height - top);
-                    frame.getPixels(frameBuffer, 0, width, 0, top, width, rows);
-                    int offset = top * width;
-                    int chunkLength = width * rows;
-                    for (int i = 0; i < chunkLength; i++) {
-                        averagePixels[offset + i] = FrameCombiner.average(
-                                averagePixels[offset + i], frameBuffer[i], previousFrames);
+            if (captureActive && !captureFinalizing) {
+                if (captureSubExposureMs <= 0L) {
+                    ensureAverageSumBuffers(pixelCount);
+                    for (int top = 0; top < height; top += frameBufferRows) {
+                        int rows = Math.min(frameBufferRows, height - top);
+                        frame.getPixels(frameBuffer, 0, width, 0, top, width, rows);
+                        FrameCombiner.accumulateRgbSums(
+                                frameBuffer, top * width, width * rows,
+                                averageRedSums, averageGreenSums, averageBlueSums);
                     }
-                }
+                    completedSubExposures++;
+                } else {
+                    if (captureSubExposurePixels == null) {
+                        captureSubExposurePixels = new int[pixelCount];
+                        captureSubExposureFrames = 0;
+                    }
 
-                averageFrames++;
-                if (averageFrames >= averageTargetFrames) {
-                    averagedPhoto = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                    int gainTenths = digitalGainTenths;
-                    if (gainTenths > 10) {
-                        for (int i = 0; i < pixelCount; i++) {
-                            averagePixels[i] =
-                                    FrameCombiner.applyDigitalGain(averagePixels[i], gainTenths);
+                    boolean firstFrame = captureSubExposureFrames == 0;
+                    if (firstFrame && (nowMs - captureSubExposureStartMs) >= captureSubExposureMs) {
+                        captureSubExposureStartMs = nowMs;
+                    }
+                    for (int top = 0; top < height; top += frameBufferRows) {
+                        int rows = Math.min(frameBufferRows, height - top);
+                        frame.getPixels(frameBuffer, 0, width, 0, top, width, rows);
+                        int offset = top * width;
+                        int chunkLength = width * rows;
+                        if (firstFrame) {
+                            System.arraycopy(frameBuffer, 0, captureSubExposurePixels, offset, chunkLength);
+                        } else {
+                            for (int i = 0; i < chunkLength; i++) {
+                                int pixelIndex = offset + i;
+                                captureSubExposurePixels[pixelIndex] = FrameCombiner.addWithSaturation(
+                                        captureSubExposurePixels[pixelIndex], frameBuffer[i]);
+                            }
                         }
                     }
-                    averagedPhoto.setPixels(averagePixels, 0, width, 0, 0, width, height);
-                    averageCaptureActive = false;
-                    averagePixels = null;
-                    averageFrames = 0;
-                }
-            } else if (currentAccumulationCount > 1) {
-                if (accumulationPixels == null) {
-                    accumulationPixels = new int[pixelCount];
-                    accumulationFrames = 0;
+
+                    captureSubExposureFrames++;
+                    if ((nowMs - captureSubExposureStartMs) >= captureSubExposureMs) {
+                        ensureAverageSumBuffers(pixelCount);
+                        FrameCombiner.accumulateRgbSums(
+                                captureSubExposurePixels, 0, pixelCount,
+                                averageRedSums, averageGreenSums, averageBlueSums);
+                        completedSubExposures++;
+                        captureSubExposureFrames = 0;
+                        captureSubExposureStartMs = nowMs;
+                    }
                 }
 
-                boolean firstFrame = accumulationFrames == 0;
-                for (int top = 0; top < height; top += frameBufferRows) {
-                    int rows = Math.min(frameBufferRows, height - top);
-                    frame.getPixels(frameBuffer, 0, width, 0, top, width, rows);
-                    int offset = top * width;
-                    int chunkLength = width * rows;
-                    if (firstFrame) {
-                        System.arraycopy(frameBuffer, 0, accumulationPixels, offset, chunkLength);
+                if (captureTargetDurationMs <= 0L
+                        || (nowMs - captureStartMs) >= captureTargetDurationMs) {
+                    completedCapture = finalizeCaptureLocked(false, nowMs, captureGeneration);
+                } else if ((nowMs - lastCapturePreviewUpdateMs) >= LIVE_PREVIEW_UPDATE_INTERVAL_MS) {
+                    previewToDisplay = buildLiveCapturePreviewLocked(width, height);
+                    if (previewToDisplay != null) {
+                        lastCapturePreviewUpdateMs = nowMs;
+                        previewGeneration = captureGeneration;
+                        isCapturePreview = true;
+                    }
+                }
+            } else if (!captureFinalizing) {
+                long currentPreviewMs = FrameCombiner.durationForStepIndex(previewExposureStepIndex);
+                int gainTenths = digitalGainTenths;
+                if (currentPreviewMs <= 0L) {
+                    accumulationFrames = 0;
+                    accumulationPixels = null;
+                    if (gainTenths <= 10) {
+                        directPreviewFrame = true;
+                        previewGeneration = accumulationGeneration;
                     } else {
-                        for (int i = 0; i < chunkLength; i++) {
-                            int pixelIndex = offset + i;
-                            accumulationPixels[pixelIndex] = FrameCombiner.addWithSaturation(
-                                    accumulationPixels[pixelIndex], frameBuffer[i]);
+                        int[] outPixels = new int[pixelCount];
+                        for (int top = 0; top < height; top += frameBufferRows) {
+                            int rows = Math.min(frameBufferRows, height - top);
+                            frame.getPixels(frameBuffer, 0, width, 0, top, width, rows);
+                            int offset = top * width;
+                            int chunkLength = width * rows;
+                            for (int i = 0; i < chunkLength; i++) {
+                                outPixels[offset + i] =
+                                        FrameCombiner.applyDigitalGain(frameBuffer[i], gainTenths);
+                            }
                         }
+                        previewToDisplay = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                        previewToDisplay.setPixels(outPixels, 0, width, 0, 0, width, height);
+                        previewGeneration = accumulationGeneration;
                     }
-                }
+                } else {
+                    if (accumulationPixels == null) {
+                        accumulationPixels = new int[pixelCount];
+                        accumulationFrames = 0;
+                    }
 
-                accumulationFrames++;
-                if (accumulationFrames >= currentAccumulationCount) {
-                    accumulatedPreview = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                    int gainTenths = digitalGainTenths;
-                    if (gainTenths > 10) {
-                        for (int i = 0; i < pixelCount; i++) {
-                            accumulationPixels[i] =
-                                    FrameCombiner.applyDigitalGain(accumulationPixels[i], gainTenths);
+                    boolean firstFrame = accumulationFrames == 0;
+                    if (firstFrame) {
+                        accumulationStartMs = nowMs;
+                        lastPreviewUpdateMs = nowMs;
+                    }
+                    for (int top = 0; top < height; top += frameBufferRows) {
+                        int rows = Math.min(frameBufferRows, height - top);
+                        frame.getPixels(frameBuffer, 0, width, 0, top, width, rows);
+                        int offset = top * width;
+                        int chunkLength = width * rows;
+                        if (firstFrame) {
+                            System.arraycopy(frameBuffer, 0, accumulationPixels, offset, chunkLength);
+                        } else {
+                            for (int i = 0; i < chunkLength; i++) {
+                                int pixelIndex = offset + i;
+                                accumulationPixels[pixelIndex] = FrameCombiner.addWithSaturation(
+                                        accumulationPixels[pixelIndex], frameBuffer[i]);
+                            }
                         }
                     }
-                    accumulatedPreview.setPixels(accumulationPixels, 0, width, 0, 0, width, height);
-                    accumulationFrames = 0;
-                    previewGeneration = accumulationGeneration;
-                    previewCount = currentAccumulationCount;
+
+                    accumulationFrames++;
+                    long elapsedPreviewMs = nowMs - accumulationStartMs;
+                    boolean cycleComplete = elapsedPreviewMs >= currentPreviewMs;
+                    boolean progressiveUpdate = currentPreviewMs >= 1_000L
+                            && (nowMs - lastPreviewUpdateMs) >= LIVE_PREVIEW_UPDATE_INTERVAL_MS;
+                    if (cycleComplete || progressiveUpdate) {
+                        int[] outPixels = new int[pixelCount];
+                        FrameCombiner.applyDigitalGainToBuffer(accumulationPixels, gainTenths, outPixels);
+                        previewToDisplay = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+                        previewToDisplay.setPixels(outPixels, 0, width, 0, 0, width, height);
+                        lastPreviewUpdateMs = nowMs;
+                        previewGeneration = accumulationGeneration;
+                        if (cycleComplete) {
+                            accumulationFrames = 0;
+                        }
+                    }
                 }
             }
         }
 
-        if (accumulatedPreview != null) {
-            Bitmap preview = accumulatedPreview;
-            int count = previewCount;
-            int generation = previewGeneration;
+        if (directPreviewFrame) {
+            final int generation = previewGeneration;
             runOnUiThread(() -> {
-                if (!isFinishing() && !isDestroyed() && bPlaying
-                        && accumulationCount == count && accumulationGeneration == generation) {
+                if (!isFinishing() && !isDestroyed() && bPlaying && !isReviewingPhoto
+                        && !captureInProgress && accumulationGeneration == generation) {
+                    DispImageView.setImageBitmap(frame);
+                }
+            });
+        } else if (previewToDisplay != null) {
+            final Bitmap preview = previewToDisplay;
+            final int generation = previewGeneration;
+            final boolean forCapture = isCapturePreview;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || !bPlaying || isReviewingPhoto) {
+                    return;
+                }
+                if (forCapture) {
+                    if (captureInProgress && captureGeneration == generation) {
+                        DispImageView.setImageBitmap(preview);
+                    }
+                } else if (!captureInProgress && accumulationGeneration == generation) {
                     DispImageView.setImageBitmap(preview);
                 }
             });
         }
 
-        if (averagedPhoto != null) {
-            Bitmap photo = averagedPhoto;
-            photoSaveExecutor.execute(() -> saveAveragedPhoto(photo));
+        if (completedCapture != null) {
+            final CaptureResult result = completedCapture;
+            runOnUiThread(() -> onCaptureCompleted(result));
         }
     }
 
-    private void saveAveragedPhoto(Bitmap bitmap) {
+    private boolean writePhotoToGallery(Bitmap bitmap) {
         Uri imageUri = null;
         String legacyPath = null;
         try {
@@ -624,16 +1100,16 @@ public class  StartActivity extends AppCompatActivity {
 
             imageUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
             if (imageUri == null) {
-                throw new IOException("Unable to create a gallery entry for the averaged photo");
+                throw new IOException("Unable to create a gallery entry for the captured photo");
             }
 
             OutputStream output = getContentResolver().openOutputStream(imageUri);
             if (output == null) {
-                throw new IOException("Unable to open the averaged photo for writing");
+                throw new IOException("Unable to open the captured photo for writing");
             }
             try (OutputStream stream = output) {
                 if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 95, stream)) {
-                    throw new IOException("Unable to encode the averaged photo");
+                    throw new IOException("Unable to encode the captured photo");
                 }
             }
 
@@ -641,40 +1117,39 @@ public class  StartActivity extends AppCompatActivity {
                 ContentValues publishValues = new ContentValues();
                 publishValues.put(MediaStore.Images.Media.IS_PENDING, 0);
                 if (getContentResolver().update(imageUri, publishValues, null, null) == 0) {
-                    throw new IOException("Unable to publish the averaged photo");
+                    throw new IOException("Unable to publish the captured photo");
                 }
             } else {
                 MediaScannerConnection.scanFile(
                         this, new String[]{legacyPath}, new String[]{"image/jpeg"}, null);
             }
-            finishAveragePhotoSave(true);
+            return true;
         } catch (IOException | SecurityException e) {
             if (imageUri != null) {
                 try {
                     getContentResolver().delete(imageUri, null, null);
                 } catch (SecurityException cleanupException) {
-                    Log.w(TAG, "Unable to remove incomplete averaged photo", cleanupException);
+                    Log.w(TAG, "Unable to remove incomplete photo", cleanupException);
                 }
             }
-            Log.e(TAG, "Unable to save averaged photo", e);
-            finishAveragePhotoSave(false);
-        } finally {
-            bitmap.recycle();
+            Log.e(TAG, "Unable to save captured photo", e);
+            return false;
         }
     }
 
-    private void finishAveragePhotoSave(boolean saved) {
+    private void finishReviewedPhotoSave(boolean saved) {
         runOnUiThread(() -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }
-            averageCaptureInProgress = false;
-            averageMinus.setEnabled(true);
-            averagePlus.setEnabled(true);
-            button_capture.setEnabled(bPlaying);
+            saveInProgress = false;
             if (saved) {
-                Toast.makeText(this, R.string.average_photo_saved, Toast.LENGTH_SHORT).show();
+                dismissPhotoReview();
+                Toast.makeText(this, R.string.photo_saved, Toast.LENGTH_SHORT).show();
             } else {
+                keepPhotoButton.setEnabled(true);
+                deletePhotoButton.setEnabled(true);
+                updateControlStates();
                 Toast.makeText(this, R.string.average_photo_save_failed, Toast.LENGTH_SHORT).show();
             }
         });
@@ -694,6 +1169,11 @@ public class  StartActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        mainHandler.removeCallbacks(captureTimerRunnable);
+        if (reviewImageView != null) {
+            reviewImageView.setImageDrawable(null);
+        }
+        pendingReviewBitmap = null;
         wifination.naStop();
         EventBus.getDefault().unregister(this);
         photoSaveExecutor.shutdown();
@@ -703,29 +1183,6 @@ public class  StartActivity extends AppCompatActivity {
     private void onGetBattery(Integer n)
     {
         Log.e(TAG,"battery = "+n);
-    }
-
-    @Subscriber(tag = "ReceiveBMP")
-    private void ReviceBMP(Bitmap bmp) {
-        if (bPlaying && accumulationCount <= 1) {
-            int gainTenths = digitalGainTenths;
-            if (gainTenths <= 10) {
-                DispImageView.setImageBitmap(bmp);
-                return;
-            }
-
-            int width = bmp.getWidth();
-            int height = bmp.getHeight();
-            Bitmap gained = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-            int[] pixels = new int[width * height];
-            bmp.getPixels(pixels, 0, width, 0, 0, width, height);
-            for (int i = 0; i < pixels.length; i++) {
-                pixels[i] = FrameCombiner.applyDigitalGain(pixels[i], gainTenths);
-            }
-            gained.setPixels(pixels, 0, width, 0, 0, width, height);
-            DispImageView.setImageBitmap(gained);
-        }
-        //wifination.naResetHandle();
     }
 
     @Subscriber(tag = "onSnapPhotoFinish")

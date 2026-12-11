@@ -48,12 +48,12 @@
         "source": "C:\\Users\\Entez\\.gradle\\daemon\\9.7.1\\com.joyhonest.jh_camera.app-pngs-17:\\drawable-anydpi-v24\\ic_launcher_foreground.xml"
     },
     {
-        "merged": "C:\\Users\\Entez\\.gradle\\daemon\\9.7.1\\com.joyhonest.jh_camera.app-debug-20:\\layout_activity_play.xml.flat",
-        "source": "C:\\Users\\Entez\\.gradle\\daemon\\9.7.1\\com.joyhonest.jh_camera.app-main-22:\\layout\\activity_play.xml"
-    },
-    {
         "merged": "C:\\Users\\Entez\\.gradle\\daemon\\9.7.1\\com.joyhonest.jh_camera.app-debug-20:\\layout_activity_start.xml.flat",
         "source": "C:\\Users\\Entez\\.gradle\\daemon\\9.7.1\\com.joyhonest.jh_camera.app-main-22:\\layout\\activity_start.xml"
+    },
+    {
+        "merged": "C:\\Users\\Entez\\.gradle\\daemon\\9.7.1\\com.joyhonest.jh_camera.app-debug-20:\\layout_activity_play.xml.flat",
+        "source": "C:\\Users\\Entez\\.gradle\\daemon\\9.7.1\\com.joyhonest.jh_camera.app-main-22:\\layout\\activity_play.xml"
     },
     {
         "merged": "C:\\Users\\Entez\\.gradle\\daemon\\9.7.1\\com.joyhonest.jh_camera.app-debug-20:\\mipmap-xhdpi_ic_launcher.png.flat",

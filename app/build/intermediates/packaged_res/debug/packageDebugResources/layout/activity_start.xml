@@ -128,10 +128,10 @@
 
             <TextView
                 android:id="@+id/text_accumulation_count"
-                android:layout_width="40dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:text="2"
+                android:text="@string/default_preview_exposure"
                 android:textColor="@android:color/white" />
 
             <Button
@@ -172,10 +172,10 @@
 
             <TextView
                 android:id="@+id/text_average_count"
-                android:layout_width="40dp"
+                android:layout_width="56dp"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:text="1"
+                android:text="@string/exposure_off"
                 android:textColor="@android:color/white" />
 
             <Button
@@ -289,5 +289,81 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
+
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/photo_review_overlay"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#F2000000"
+        android:clickable="true"
+        android:elevation="16dp"
+        android:focusable="true"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <TextView
+            android:id="@+id/text_review_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginEnd="16dp"
+            android:gravity="center"
+            android:text="@string/photo_preview_title"
+            android:textColor="@android:color/white"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <ImageView
+            android:id="@+id/image_photo_review"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="12dp"
+            android:layout_marginBottom="12dp"
+            android:background="#000000"
+            android:contentDescription="@string/photo_preview_title"
+            android:scaleType="fitCenter"
+            app:layout_constraintBottom_toTopOf="@id/review_actions"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/text_review_title" />
+
+        <LinearLayout
+            android:id="@+id/review_actions"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp"
+            android:layout_marginBottom="32dp"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent">
+
+            <Button
+                android:id="@+id/btn_delete_photo"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="@string/delete_photo" />
+
+            <Button
+                android:id="@+id/btn_keep_photo"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/keep_photo" />
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
